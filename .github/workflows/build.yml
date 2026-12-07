@@ -1,0 +1,52 @@
+
+name: Build Samsung Style Phone APK
+
+'on':
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+
+      - name: Extract Android project
+        run: |
+          mkdir extracted
+          unzip SamsungStylePhone_Xiaomi_EXAKTES_Logo.zip -d extracted
+          find extracted -name settings.gradle -o -name settings.gradle.kts
+          ROOT=$(find extracted -name settings.gradle -o -name settings.gradle.kts | head -n 1 | xargs dirname)
+          if [ -z "$ROOT" ]; then
+            echo "Keine Gradle-Projektdatei in der ZIP gefunden."
+            exit 1
+          fi
+          cp -a "$ROOT"/. .
+
+      - name: Build APK
+        run: gradle --no-daemon assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SamsungStylePhone-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+          
